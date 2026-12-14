@@ -2,12 +2,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Happy birthday, Juliet</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
 <style>
-body{background:radial-gradient(circle at 50% 0,#5b1c6e,#2B0F3A 60%);background-attachment:fixed;color:#FFF7FB;font-family:Nunito,sans-serif;overflow-x:hidden}
+body{text-shadow:0 2px 8px #000;background:#0d0620;color:#FFF7FB;font-family:Nunito,sans-serif;overflow-x:hidden}
 h1,h2{font-family:Fredoka,sans-serif}
-.btn{background:#FFB627;color:#2B0F3A;font-weight:800;border-radius:99px;padding:.8rem 1.8rem;box-shadow:0 5px 0 #b97800}
+.btn{text-shadow:none;background:#FFB627;color:#2B0F3A;font-weight:800;border-radius:99px;padding:.8rem 1.8rem;box-shadow:0 5px 0 #b97800}
 .scene{perspective:900px;height:220px;display:grid;place-items:center}
 .cube{width:140px;height:140px;position:relative;transform-style:preserve-3d;animation:spin 6s linear infinite;cursor:pointer}
 .cube i{position:absolute;inset:0;border:3px solid #FFF7FB55;background:linear-gradient(90deg,#FF4F9A 42%,#FFB627 42% 58%,#FF4F9A 58%)}
@@ -26,6 +25,7 @@ h1,h2{font-family:Fredoka,sans-serif}
 .disco{animation:disco 1.6s linear}@keyframes disco{to{filter:hue-rotate(360deg)}}
 canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:40}
 </style></head><body class="text-center">
+<canvas id="bg" class="fixed inset-0 -z-10 w-full h-full"></canvas>
 <canvas id="fx"></canvas>
 <main class="max-w-md mx-auto px-5">
 <section id="s1" class="min-h-screen flex flex-col justify-center gap-6">
@@ -43,7 +43,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:40}
  <section class="min-h-screen flex flex-col justify-center items-center gap-4">
   <h1 class="text-5xl">Happy birthday, Juliet!</h1>
   <p id="count"></p>
-  <div id="cake" class="w-full h-80"></div>
+  <div id="cake" class="w-full"></div>
   <button class="btn" id="blow">Make a wish and blow</button>
   <p id="wish">Then scroll down 👇</p>
  </section>
@@ -73,6 +73,41 @@ function burst(x=innerWidth/2,y=innerHeight/2,n=120){for(let i=0;i<n;i++){const 
 (function loop(){g.clearRect(0,0,fx.width,fx.height);bits=bits.filter(p=>p.l-->0);for(const p of bits){
  if(p.tx!=null){p.x+=(p.tx-p.x)*.06;p.y+=(p.ty-p.y)*.06}else{p.x+=p.vx;p.y+=p.vy;p.vy+=.18}
  g.fillStyle=p.c;g.fillRect(p.x,p.y,5,5)}requestAnimationFrame(loop)})();
+
+const bg=$('bg'),x=bg.getContext('2d');let rockets=[],sparks=[],city,W,H,Z=1,ox=0,oy=0,view=false,last=0;
+function build(){W=bg.width=innerWidth;H=bg.height=innerHeight;city=document.createElement('canvas');city.width=W*3;city.height=H*3;const c=city.getContext('2d');c.scale(3,3);const base=H*.84;
+ [[.42,'#1b1640',.35],[.3,'#110d2a',.6],[.2,'#08060f',.9]].forEach(([tall,col,lit])=>{for(let X=-10;X<W;){const w=24+Math.random()*44,h=H*tall*(.35+Math.random()*.65),y=base-h;c.fillStyle=col;c.fillRect(X,y,w,h);
+  if(Math.random()<.3){c.fillRect(X+w/2,y-18,1.5,18);c.fillStyle='#ff3b3b';c.fillRect(X+w/2-1,y-20,3.5,3)}
+  for(let j=y+5;j<base-4;j+=7)for(let i=X+4;i<X+w-4;i+=6)if(Math.random()<lit*.55){c.fillStyle=R(['#ffd98a','#ffc15e','#fff3cf','#9fd8ff']);c.globalAlpha=lit;c.fillRect(i,j,2.5,3.5);c.globalAlpha=1}
+  X+=w+1}});
+ c.fillStyle='#06050d';c.fillRect(0,base,W,H-base);
+ for(let i=0;i<260;i++){c.fillStyle=R(['#ffb627','#ff4f9a','#5ce1c6','#fff3cf']);c.globalAlpha=Math.random()*.45;c.fillRect(Math.random()*W,base+4+Math.random()*(H-base),2+Math.random()*14,1.2)}}
+build();addEventListener('resize',build);
+function noise(dur,freq,vol,delay,type='lowpass'){if(!ac)return;const n=ac.sampleRate*dur|0,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(type=='highpass'?(Math.random()<.004?6:0):1)*(1-i/n)**3;
+ const src=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();src.buffer=buf;f.type=type;f.frequency.value=freq;v.gain.value=vol;src.connect(f).connect(v).connect(ac.destination);src.start(ac.currentTime+delay)}
+function launch(tx=W*(.1+Math.random()*.8),ty=H*(.1+Math.random()*.35)){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(500,t);o.frequency.exponentialRampToValueAtTime(1500,t+.8);v.gain.setValueAtTime(.04,t);v.gain.exponentialRampToValueAtTime(.001,t+.8);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.8)}catch(e){}
+ rockets.push({x:tx+Math.random()*40-20,y:H*.82,sx:0,tx,ty,t:0})}
+function boom(r){const col=R(C),two=R(C),ring=Math.random()<.25;for(let i=0;i<170;i++){const a=Math.random()*7,k=ring?1:Math.sqrt(Math.random()),sp=k*4.6;sparks.push({x:r.tx,y:r.ty,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,c:i%4?col:two,l:1,d:.008+Math.random()*.01})}
+ sparks.push({x:r.tx,y:r.ty,vx:0,vy:0,c:col,l:1,d:.06,flash:1});noise(1.8,320,1.6,.12);noise(1.2,3000,.5,.45,'highpass')}
+(function d(now){const k=Math.min((now-last||16)/16.7,3);last=now;x.setTransform(1,0,0,1,0,0);const sky=x.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#05030f');sky.addColorStop(.6,'#1d1140');sky.addColorStop(.85,'#6b2a55');sky.addColorStop(1,'#05030f');x.fillStyle=sky;x.fillRect(0,0,W,H);
+ x.setTransform(Z,0,0,Z,ox,oy);x.fillStyle='#fff6';for(let i=0;i<90;i++)x.fillRect(i*97.3%W,i*53.7%(H*.5),1.2,1.2);
+ x.fillStyle='#fdf3d0';x.beginPath();x.arc(W*.82,H*.1,18,0,7);x.fill();x.drawImage(city,0,0,W,H);
+ x.globalCompositeOperation='lighter';x.lineCap='round';
+ rockets=rockets.filter(r=>{r.t+=k/48;const y=H*.82+(r.ty-H*.82)*(1-(1-Math.min(r.t,1))**2),X=r.x+(r.tx-r.x)*r.t;x.strokeStyle='#ffd98a';x.lineWidth=2;x.beginPath();x.moveTo(X,y);x.lineTo(X,y+22*(1-r.t)+3);x.stroke();if(r.t>=1){boom(r);return false}return true});
+ sparks=sparks.filter(q=>{q.l-=q.d*k;if(q.l<=0)return false;x.globalAlpha=q.l;
+  if(q.flash){const g2=x.createRadialGradient(q.x,q.y,0,q.x,q.y,190);g2.addColorStop(0,q.c);g2.addColorStop(1,'transparent');x.globalAlpha=q.l*.35;x.fillStyle=g2;x.fillRect(q.x-190,q.y-190,380,380);return true}
+  q.vx*=.972**k;q.vy=q.vy*.972**k+.045*k;q.x+=q.vx*k;q.y+=q.vy*k;x.strokeStyle=q.c;x.lineWidth=1.8;x.beginPath();x.moveTo(q.x,q.y);x.lineTo(q.x-q.vx*4,q.y-q.vy*4);x.stroke();return true});
+ x.globalAlpha=1;x.globalCompositeOperation='source-over';requestAnimationFrame(d)})(0);
+setInterval(()=>{if(view&&!document.hidden)launch()},1400);
+const btn=document.createElement('button');btn.className='btn fixed bottom-4 right-4 z-30 text-sm';btn.textContent='View the city';document.body.append(btn);let sy=0,moved2=0;const pts=new Map;
+function zoom(f,cx,cy){const n=Math.min(3,Math.max(1,Z*f));ox=cx-(cx-ox)*n/Z;oy=cy-(cy-oy)*n/Z;Z=n;clamp()}
+function clamp(){ox=Math.min(0,Math.max(W*(1-Z),ox));oy=Math.min(0,Math.max(H*(1-Z),oy))}
+btn.onclick=()=>{view=!view;if(view)sy=scrollY;document.querySelector('main').style.display=view?'none':'';bg.style.zIndex=view?20:-10;bg.style.touchAction=view?'none':'';btn.textContent=view?'Back to the party':'View the city';if(view)launch();else{Z=1;ox=oy=0;scrollTo(0,sy)}};
+bg.onpointerdown=e=>{pts.set(e.pointerId,e);moved2=pts.size>1?99:0};
+bg.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const dx=e.clientX-o.clientX,dy=e.clientY-o.clientY;moved2+=Math.abs(dx)+Math.abs(dy);
+ if(pts.size==2){const q=[...pts.values()].find(v=>v.pointerId!=e.pointerId);zoom(Math.hypot(e.clientX-q.clientX,e.clientY-q.clientY)/Math.hypot(o.clientX-q.clientX,o.clientY-q.clientY),(e.clientX+q.clientX)/2,(e.clientY+q.clientY)/2)}else{ox+=dx;oy+=dy;clamp()}pts.set(e.pointerId,e)};
+bg.onpointerup=e=>{pts.delete(e.pointerId);if(view&&moved2<10)launch((e.clientX-ox)/Z,(e.clientY-oy)/Z)};bg.onpointercancel=e=>pts.delete(e.pointerId);
+bg.onwheel=e=>{if(!view)return;e.preventDefault();zoom(e.deltaY<0?1.12:.89,e.clientX,e.clientY)};
 let ac;function song(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();let t=ac.currentTime+.1;
  [[392,.75],[392,.25],[440,1],[392,1],[523,1],[494,2],[392,.75],[392,.25],[440,1],[392,1],[587,1],[523,2],[392,.75],[392,.25],[784,1],[659,1],[523,1],[494,1],[440,2],[698,.75],[698,.25],[659,1],[523,1],[587,1],[523,2]].forEach(([f,d])=>{
  const o=ac.createOscillator(),v=ac.createGain();d*=.45;o.type='triangle';o.frequency.value=f;v.gain.setValueAtTime(.2,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+d);t+=d})}catch(e){}}
@@ -80,20 +115,25 @@ const show=(e)=>{e.classList.remove('hidden');e.classList.add('flex')};
 ['translateZ(70px)','rotateY(180deg) translateZ(70px)','rotateY(90deg) translateZ(70px)','rotateY(-90deg) translateZ(70px)','rotateX(90deg) translateZ(70px)','rotateX(-90deg) translateZ(70px)'].forEach(t=>{const f=document.createElement('i');f.style.transform=t;$('box').append(f)});
 $('box').onclick=()=>{burst();$('s1').remove();show($('s2'))};
 let flames=[];
-function cake(n){const el=$('cake');if(!window.THREE){el.innerHTML='<div style="font-size:9rem">🎂</div>';return}
- const w=el.clientWidth,h=el.clientHeight,S=new THREE.Scene,cam=new THREE.PerspectiveCamera(40,w/h,.1,100),r=new THREE.WebGLRenderer({antialias:true,alpha:true});
- cam.position.set(0,5,9);cam.lookAt(0,.8,0);r.setSize(w,h);r.setPixelRatio(Math.min(devicePixelRatio,2));el.append(r.domElement);
- S.add(new THREE.AmbientLight(0xffffff,.7));const d=new THREE.DirectionalLight(0xffffff,.6);d.position.set(3,6,4);S.add(d);
- const G=new THREE.Group;S.add(G);
- const cyl=(rad,ht,y,c,x=0,z=0,M=THREE.MeshLambertMaterial)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,ht,40),new M({color:c}));m.position.set(x,y,z);G.add(m);return m};
- cyl(3.1,.15,-.9,'#5CE1C6');cyl(2.7,1.1,-.25,'#FF4F9A');cyl(2.75,.15,.35,'#FFF7FB');cyl(1.9,1,.9,'#FFB627');cyl(1.95,.15,1.45,'#FFF7FB');
- for(let i=0;i<n;i++){const q=Math.sqrt((i+.5)/n)*1.7,a=i*2.4,x=Math.cos(a)*q,z=Math.sin(a)*q;
-  cyl(.05,.6,1.8,R(['#FF4F9A','#5CE1C6','#8a4fff']),x,z);
-  const f=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),new THREE.MeshBasicMaterial({color:'#ffd23f'}));f.position.set(x,2.2,z);f.scale.y=1.8;G.add(f);flames.push(f)}
- (function a(){G.rotation.y+=.008;flames.forEach(f=>f.scale.y=1.5+Math.random()*.6);r.render(S,cam);requestAnimationFrame(a)})()}
+function cake(n){const el=$('cake'),K=document.createElement('div');K.className='relative mx-auto w-[300px] h-[340px]';el.append(K);
+ const add=(cls,x,y,w,h,st={})=>{const d=document.createElement('div');d.className='absolute '+cls;Object.assign(d.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'},st);K.append(d);return d};
+ const edge=t=>Math.sqrt(Math.max(0,1-(2*t-1)**2));
+ add('rounded-[50%] bg-gradient-to-b from-white via-slate-300 to-slate-500 shadow-[0_18px_30px_rgba(0,0,0,.6)]',0,268,300,62);
+ function tier(x,y,w,h,eh,side,drip){
+  add('bg-gradient-to-r shadow-[inset_0_-10px_14px_rgba(0,0,0,.25)] '+side,x,y,w,h+eh/2,{borderRadius:`0 0 50% 50% / 0 0 ${eh/2}px ${eh/2}px`});
+  add('h-full',x,y+h*.55,w,5,{background:'#ffd9a0aa',borderRadius:'50%'});
+  for(let i=1;i<18;i++){const t=i/18,L=eh/2*edge(t);add('rounded-b-full shadow-md '+drip,x+t*w-w/36,y,w/17,L+9+Math.random()*22)}
+  add('rounded-[50%] shadow-[inset_0_3px_10px_rgba(255,255,255,.7)] '+drip,x,y-eh/2,w,eh);
+  for(let i=0;i<=22;i++){const t=i/22;add('rounded-full bg-gradient-to-br from-white to-amber-200 shadow',x+t*w-5,y+h+eh/2*edge(t)-6,10,10)}}
+ tier(30,205,240,65,56,'from-rose-900 via-pink-400 to-rose-900','bg-[#fff1e6]');
+ tier(65,135,170,65,44,'from-[#3b1a0e] via-[#8a4a2b] to-[#3b1a0e]','bg-[#4a2112]');
+ [...Array(n)].map((_,i)=>{const q=Math.sqrt((i+.5)/n),g=i*2.4;return[150+Math.cos(g)*q*68,135+Math.sin(g)*q*15]}).sort((a,b)=>a[1]-b[1]).forEach(([x,y])=>{
+  add('rounded-sm shadow bg-[repeating-linear-gradient(45deg,#fff_0_4px,#FF4F9A_4px_8px)]',x-3,y-32,6,32);
+  const f=add('rounded-[50%_50%_50%_50%/65%_65%_35%_35%] bg-gradient-to-t from-orange-600 via-amber-300 to-yellow-50 shadow-[0_0_14px_5px_rgba(255,170,40,.65)]',x-4,y-47,8,15);
+  f.animate([{transform:'scale(1) rotate(-4deg)'},{transform:'scale(.85,1.2) rotate(4deg)'}],{duration:180+Math.random()*150,iterations:Infinity,direction:'alternate'});flames.push(f)})}
 $('go').onclick=()=>{const n=Math.floor(+$('age').value);if(n<1||n>120){$('err').textContent='Enter an age from 1 to 120.';return}
  $('s2').remove();$('party').classList.remove('hidden');$('count').textContent=n+' candles, one for every year of grace';cake(n);burst();song()};
-$('blow').onclick=()=>{flames.forEach((f,i)=>setTimeout(()=>f.visible=false,i*40));$('wish').textContent='Wish sent ✨ Now scroll down 👇';for(let i=0;i<12;i++)setTimeout(()=>burst(innerWidth*(.1+Math.random()*.8),innerHeight*(.1+Math.random()*.45),140),flames.length*40+i*280)};
+$('blow').onclick=()=>{flames.forEach((f,i)=>setTimeout(()=>f.style.visibility='hidden',i*40));$('wish').textContent='Wish sent ✨ Now scroll down 👇';for(let i=0;i<12;i++)setTimeout(()=>launch(),flames.length*40+i*280)};
 const ring=$('ring');let rot=0,drag=null,moved=0;
 P.forEach(s=>{const i=new Image;i.src=s;i.alt='Juliet';i.draggable=false;i.style.transform=`rotateY(${ring.children.length*60}deg) translateZ(175px)`;ring.append(i);
  i.onclick=()=>{if(moved>8)return;const m=$('modal'),b=m.firstChild;b.src=s;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');m.classList.remove('hidden');m.classList.add('grid')}});
@@ -125,5 +165,5 @@ for(let i=0;i<TOTAL;i++){const b=document.createElement('button');b.className='b
  $('bals').append(b)}
 $('fire').onclick=()=>{const c=document.createElement('canvas'),W=c.width=innerWidth,x=c.getContext('2d');c.height=120;x.font=`bold ${Math.min(W/4,110)}px sans-serif`;x.textAlign='center';x.fillText('JULIET',W/2,100);
  const d=x.getImageData(0,0,W,120).data;for(let y=0;y<120;y+=6)for(let i=0;i<W;i+=6)if(d[(y*W+i)*4+3]>128)bits.push({x:W/2,y:innerHeight,tx:i,ty:y+40,c:R(C),l:220});
- for(let i=0;i<6;i++)setTimeout(()=>burst(Math.random()*W,Math.random()*innerHeight*.7),i*350);song()};
+ for(let i=0;i<6;i++)setTimeout(()=>launch(),i*350);song()};
 </script></body></html>
